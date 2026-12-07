@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from pathlib import Path
 
 import paramiko
@@ -34,14 +35,48 @@ def _connect() -> paramiko.SSHClient:
     return client
 
 
-def run(command: str, *, timeout: float = 600.0) -> tuple[int, str]:
+def run(command: str, *, timeout: float = 300.0) -> tuple[int, str]:
+    """Run a command and never block past ``timeout``.
+
+    Reading ``stdout.read()`` blocks until EOF, which never arrives if the
+    command leaves a background child holding the pipe open. Here the channel
+    is polled instead, so a stuck command raises instead of hanging forever.
+    """
     client = _connect()
     try:
-        _, stdout, stderr = client.exec_command(command, timeout=timeout)
-        out = stdout.read().decode("utf-8", "replace")
-        err = stderr.read().decode("utf-8", "replace")
-        return stdout.channel.recv_exit_status(), (
-            out + (("\n[stderr]\n" + err) if err.strip() else ""))
+        transport = client.get_transport()
+        assert transport is not None
+        transport.set_keepalive(15)
+        chan = transport.open_session()
+        chan.settimeout(timeout)
+        chan.exec_command(command)
+        # Close stdin: without this, commands that read stdin (sudo, passwd,
+        # sshd helpers) block forever and the channel looks "hung".
+        chan.shutdown_write()
+        out: list[bytes] = []
+        err: list[bytes] = []
+        deadline = time.monotonic() + timeout
+        while True:
+            drained = False
+            while chan.recv_ready():
+                out.append(chan.recv(65536))
+                drained = True
+            while chan.recv_stderr_ready():
+                err.append(chan.recv_stderr(65536))
+                drained = True
+            if drained:
+                continue
+            if chan.exit_status_ready():
+                break
+            if time.monotonic() > deadline:
+                chan.close()
+                raise TimeoutError(
+                    f"remote command exceeded {timeout:.0f}s: {command[:120]}")
+            time.sleep(0.05)
+        code = chan.recv_exit_status()
+        text = b"".join(out).decode("utf-8", "replace")
+        errtext = b"".join(err).decode("utf-8", "replace")
+        return code, text + (("\n[stderr]\n" + errtext) if errtext.strip() else "")
     finally:
         client.close()
 

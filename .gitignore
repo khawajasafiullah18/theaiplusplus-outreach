@@ -2,6 +2,12 @@
 .env
 .env.local
 *.key
+.secrets/
+# release artefacts produced by scripts/make-release.ps1 (never source)
+release.tar.gz
+# throwaway remote-step scripts from scripts/vps_run_script.py
+scripts/_remote_*.sh
+*.lf.sh
 
 # python
 .venv/
