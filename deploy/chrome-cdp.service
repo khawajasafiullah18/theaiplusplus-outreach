@@ -1,0 +1,53 @@
+[Unit]
+Description=Chrome with CDP for Instagram outreach automation
+Documentation=https://github.com/khawajasafiullah18/theaiplusplus-outreach
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Same unprivileged account as the API: this browser only ever sees its own
+# profile directory, never other apps' data on the host.
+User=usamaapp
+Group=usamaapp
+WorkingDirectory=/var/www/usama-outreach
+# Chrome's launcher wrapper writes to $HOME, so HOME must point somewhere it
+# may write. ProtectHome would make /home inaccessible and crash it.
+Environment=HOME=/home/usamaapp
+Environment=XDG_CONFIG_HOME=/var/www/usama-outreach/data/chrome-xdg/config
+Environment=XDG_CACHE_HOME=/var/www/usama-outreach/data/chrome-xdg/cache
+
+ExecStart=/usr/bin/google-chrome \
+    --headless=new \
+    --remote-debugging-port=9222 \
+    --remote-debugging-address=127.0.0.1 \
+    --remote-allow-origins=* \
+    --user-data-dir=/var/www/usama-outreach/data/chrome-profile \
+    --no-first-run \
+    --no-default-browser-check \
+    --no-service-autorun \
+    --password-store=basic \
+    --use-mock-keychain \
+    --disable-crash-reporter \
+    --disable-breakpad \
+    --disable-gpu \
+    --disable-dev-shm-usage \
+    --disable-background-timer-throttling \
+    --disable-backgrounding-occluded-windows \
+    --disable-renderer-backgrounding \
+    --window-size=1440,960 \
+    about:blank
+
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+
+# Instagram keeps long-lived pages open; keep this simple and bounded.
+MemoryMax=1200M
+TasksMax=512
+ReadWritePaths=/var/www/usama-outreach/data /home/usamaapp
+ProtectSystem=strict
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

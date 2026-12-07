@@ -50,7 +50,28 @@ install -m 0644 -o root -g root "$HERE/usama-outreach.service" \
 systemctl daemon-reload
 systemctl enable usama-outreach
 
-# --- 4. nginx vhost + TLS ---------------------------------------------------
+# --- 4. system Chrome for CDP ----------------------------------------------
+# The API drives Instagram through CDP, so it needs a browser on the host.
+# Only the system Chrome is installed (not Playwright's bundled Chromium):
+# `playwright install` is never required because we connect over CDP.
+say "installing Chrome + chrome-cdp.service"
+if ! command -v google-chrome >/dev/null; then
+  export DEBIAN_FRONTEND=noninteractive
+  curl -fsSL -o /tmp/chrome.deb \
+    https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+  apt-get install -y -qq /tmp/chrome.deb
+  rm -f /tmp/chrome.deb
+fi
+install -d -m 0700 -o "$APP_USER" -g "$APP_USER" "$APP_DIR/data/chrome-profile"
+install -d -m 0750 -o "$APP_USER" -g "$APP_USER" \
+        "$APP_DIR/data/chrome-xdg/config" "$APP_DIR/data/chrome-xdg/cache"
+install -m 0644 -o root -g root "$HERE/chrome-cdp.service" \
+        /etc/systemd/system/chrome-cdp.service
+systemctl daemon-reload
+systemctl enable chrome-cdp
+systemctl restart chrome-cdp
+
+# --- 5. nginx vhost + TLS ---------------------------------------------------
 say "installing nginx vhost for $DOMAIN"
 install -m 0644 -o root -g root "$HERE/nginx-$DOMAIN.conf" \
         "/etc/nginx/sites-available/$DOMAIN"

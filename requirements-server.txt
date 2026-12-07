@@ -1,12 +1,10 @@
-# Dependencies for a headless deployment host (dashboard + dry runs + simulations).
+# Dependencies for a headless deployment host (dashboard + API).
 #
-# Same pins as requirements.txt minus playwright: the deployment VPS has no
-# Chrome and no room for a browser stack, and the API boots fine without it
-# (browser/session.py imports playwright lazily and reports a clear
-# "browser unavailable" message instead of crashing).
-#
-# Live Instagram work stays on the operator machine, or on a host where you
-# install requirements.txt and a CDP Chrome.
+# Same pins as requirements.txt. The Playwright *client* is included but the
+# Chromium download is not: this host drives the system Chrome over CDP
+# (deploy/chrome-cdp.service, port 9222), so `playwright install` is never
+# needed. Browser work stays optional — browser/session.py imports Playwright
+# lazily and reports "browser unavailable" when no CDP endpoint answers.
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
 httpx==0.28.1
@@ -15,3 +13,4 @@ pydantic==2.10.4
 pydantic-settings==2.7.0
 PyYAML==6.0.2
 python-multipart==0.0.20
+playwright==1.49.1
