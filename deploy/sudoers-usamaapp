@@ -1,16 +1,12 @@
 # /etc/sudoers.d/usamaapp-outreach
 #
-# The deploy user may do exactly one privileged thing: bounce its own service.
-# No wildcards, no shell, nothing else on the box.
+# The deploy user may run exactly one privileged command: a fixed, root-owned
+# wrapper that restarts its own service and tails that service's log. No
+# wildcard arguments, no shell, no other unit on the box.
 #
 # Install with:
 #   visudo -cf deploy/sudoers-usamaapp && \
 #   install -m 0440 -o root -g root deploy/sudoers-usamaapp \
 #     /etc/sudoers.d/usamaapp-outreach
 
-usamaapp ALL=(root) NOPASSWD: /usr/bin/systemctl restart usama-outreach, \
-                             /usr/bin/systemctl status usama-outreach, \
-                             /usr/bin/systemctl is-active usama-outreach, \
-                             /usr/bin/systemctl stop usama-outreach, \
-                             /usr/bin/systemctl start usama-outreach, \
-                             /usr/bin/journalctl -u usama-outreach *
+usamaapp ALL=(root) NOPASSWD: /usr/local/sbin/usama-outreach-ctl

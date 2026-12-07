@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# /usr/local/sbin/usama-outreach-ctl — root-owned wrapper for the deploy user.
+#
+# The deploy user is allowed exactly this script (nothing else) through
+# /etc/sudoers.d/usamaapp-outreach. Arguments choose between a small, fixed set
+# of actions so a compromised deploy account cannot pivot to other services.
+#
+#   sudo /usr/local/sbin/usama-outreach-ctl restart
+#   sudo /usr/local/sbin/usama-outreach-ctl status
+#   sudo /usr/local/sbin/usama-outreach-ctl logs [lines]
+set -euo pipefail
+
+SERVICE="usama-outreach"
+
+case "${1:-}" in
+  restart) systemctl restart "$SERVICE" ;;
+  start)   systemctl start "$SERVICE" ;;
+  stop)    systemctl stop "$SERVICE" ;;
+  status)  systemctl --no-pager --full status "$SERVICE" || true ;;
+  is-active) systemctl is-active "$SERVICE" ;;
+  logs)
+    lines="${2:-60}"
+    # Numeric only, clamped: prevents argument smuggling into journalctl.
+    [[ "$lines" =~ ^[0-9]+$ ]] || lines=60
+    (( lines > 400 )) && lines=400
+    journalctl -u "$SERVICE" -n "$lines" --no-pager || true
+    ;;
+  *)
+    echo "usage: $0 {restart|start|stop|status|is-active|logs [n]}" >&2
+    exit 2
+    ;;
+esac

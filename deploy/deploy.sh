@@ -61,7 +61,7 @@ fi
 # --- restart -----------------------------------------------------------------
 if [[ "$RESTART" == "1" ]]; then
   say "restarting ${SERVICE}"
-  sudo -n /usr/bin/systemctl restart "${SERVICE}"
+  sudo -n /usr/local/sbin/usama-outreach-ctl restart
 
   for i in $(seq 1 30); do
     if curl -fsS --max-time 2 "$HEALTH" >/dev/null 2>&1; then
@@ -73,7 +73,7 @@ if [[ "$RESTART" == "1" ]]; then
   done
 
   say "health check FAILED — last 40 log lines:"
-  sudo -n /usr/bin/journalctl -u "${SERVICE}" -n 40 --no-pager || true
+  sudo -n /usr/local/sbin/usama-outreach-ctl logs 40 || true
   exit 1
 fi
 
