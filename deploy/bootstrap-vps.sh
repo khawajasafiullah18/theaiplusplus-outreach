@@ -71,7 +71,28 @@ systemctl daemon-reload
 systemctl enable chrome-cdp
 systemctl restart chrome-cdp
 
-# --- 5. nginx vhost + TLS ---------------------------------------------------
+# --- 5. password gate -------------------------------------------------------
+# The app has no authentication of its own, so nginx enforces HTTP Basic auth.
+# This file MUST exist before nginx reloads: a missing auth_basic_user_file is a
+# hard config error, and nginx refusing to start would take down every other
+# vhost on this host.
+HTPASSWD="/etc/nginx/usama.htpasswd"
+if [[ ! -s "$HTPASSWD" ]]; then
+  say "creating $HTPASSWD with a fresh random password"
+  GENERATED_PW="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
+  ( umask 077
+    printf 'usama:%s\n' "$(openssl passwd -apr1 "$GENERATED_PW")" > "$HTPASSWD" )
+  chown root:www-data "$HTPASSWD"
+  chmod 0640 "$HTPASSWD"
+  say "---------------------------------------------"
+  say "  dashboard user:     usama"
+  say "  dashboard password: $GENERATED_PW"
+  say "  (shown once — rotate with:"
+  say "   printf 'usama:%s\\n' \"\$(openssl passwd -apr1 'newpass')\" > $HTPASSWD)"
+  say "---------------------------------------------"
+fi
+
+# --- 6. nginx vhost + TLS ---------------------------------------------------
 say "installing nginx vhost for $DOMAIN"
 install -m 0644 -o root -g root "$HERE/nginx-$DOMAIN.conf" \
         "/etc/nginx/sites-available/$DOMAIN"
@@ -85,7 +106,7 @@ if [[ ! -d "/etc/letsencrypt/live/$DOMAIN" ]]; then
           --register-unsafely-without-email --redirect
 fi
 
-# --- 5. app tree + env ------------------------------------------------------
+# --- 7. app tree + env ------------------------------------------------------
 if [[ ! -d "$APP_DIR" ]]; then
   say "WARNING: $APP_DIR does not exist yet — ship a release first"
 else
@@ -101,7 +122,7 @@ else
   chmod 600 "$APP_DIR/.env" 2>/dev/null || true
 fi
 
-# --- 6. deploy key ----------------------------------------------------------
+# --- 8. deploy key ----------------------------------------------------------
 KEYS="/home/$APP_USER/.ssh/authorized_keys"
 if [[ ! -s "$KEYS" ]]; then
   say "WARNING: no authorized_keys for $APP_USER yet."
