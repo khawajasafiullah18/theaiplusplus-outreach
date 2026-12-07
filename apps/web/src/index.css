@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-ink-900 text-[#E9EBF2] font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.011em;
+  }
+  ::selection {
+    @apply bg-accent/30;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2e3342 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #2a2e3b;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: #3a4054;
+    background-clip: content-box;
+  }
+  input,
+  textarea,
+  select {
+    @apply outline-none;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-ink-600/70 bg-ink-800/80 shadow-card backdrop-blur;
+  }
+  .panel-flat {
+    @apply rounded-xl border border-ink-600/60 bg-ink-850/70;
+  }
+  .label {
+    @apply text-[11px] font-medium uppercase tracking-[0.09em] text-muted-dim;
+  }
+  .hairline {
+    @apply border-ink-600/60;
+  }
+  .input {
+    @apply w-full rounded-xl border border-ink-600 bg-ink-900/80 px-3.5 py-2.5 text-[14px]
+      text-[#E9EBF2] placeholder:text-muted-dim transition
+      focus:border-accent/70 focus:ring-2 focus:ring-accent/15;
+  }
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-3.5 py-2
+      text-[13.5px] font-medium transition active:translate-y-px disabled:cursor-not-allowed
+      disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent-soft hover:text-ink-950 shadow-glow;
+  }
+  .btn-ghost {
+    @apply btn border border-ink-600 bg-ink-800 text-[#D6DAE6] hover:border-ink-500 hover:bg-ink-750;
+  }
+  .btn-danger {
+    @apply btn border border-bad/30 bg-bad/10 text-bad hover:bg-bad/20;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium;
+  }
+  .row-hover {
+    @apply transition-colors hover:bg-ink-750/60;
+  }
+  .skel {
+    @apply relative overflow-hidden rounded-lg bg-ink-700/60;
+  }
+  .skel::after {
+    content: "";
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyframes referenced from inline styles. Tailwind only emits the     */
+/* ones a utility class uses, so these are declared here explicitly.    */
+/* ------------------------------------------------------------------ */
+@keyframes orbit {
+  0% { transform: rotate(0deg) translateX(var(--orbit-r, 34px)) rotate(0deg); }
+  100% { transform: rotate(360deg) translateX(var(--orbit-r, 34px)) rotate(-360deg); }
+}
+@keyframes spinRing {
+  0% { transform: rotateX(66deg) rotateZ(0deg); }
+  100% { transform: rotateX(66deg) rotateZ(360deg); }
+}
+@keyframes counterSpin {
+  0% { transform: rotateX(-66deg) rotateZ(0deg); }
+  100% { transform: rotateX(-66deg) rotateZ(-360deg); }
+}
+@keyframes gridDrift {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 44px 44px, 44px 44px; }
+}
+/* Slow amber breath used by the "paused for human pacing" banner: the run is
+   holding on purpose, so the motion must read as idle rather than busy. */
+@keyframes pacingBreath {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+}
+
+.grid-bg {
+  background-image:
+    radial-gradient(1000px 500px at 75% -10%, rgba(110, 139, 255, 0.10), transparent 60%),
+    radial-gradient(700px 400px at 10% 0%, rgba(53, 211, 153, 0.06), transparent 55%),
+    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-size: auto, auto, 44px 44px, 44px 44px;
+  animation: gridDrift 26s linear infinite;
+}
+
+/* soft aurora that never distracts from content */
+.aurora::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 30% at 22% 18%, rgba(110, 139, 255, 0.10), transparent 70%),
+    radial-gradient(30% 26% at 82% 12%, rgba(53, 211, 153, 0.07), transparent 70%),
+    radial-gradient(34% 30% at 68% 88%, rgba(221, 42, 123, 0.05), transparent 70%);
+  filter: blur(18px);
+  animation: floatSlow 12s ease-in-out infinite;
+  z-index: 0;
+}
+
+.panel-hover {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.panel-hover:hover {
+  border-color: rgba(110, 139, 255, 0.36);
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.9), 0 0 26px -14px rgba(110, 139, 255, 0.5);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

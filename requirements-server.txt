@@ -1,0 +1,17 @@
+# Dependencies for a headless deployment host (dashboard + dry runs + simulations).
+#
+# Same pins as requirements.txt minus playwright: the deployment VPS has no
+# Chrome and no room for a browser stack, and the API boots fine without it
+# (browser/session.py imports playwright lazily and reports a clear
+# "browser unavailable" message instead of crashing).
+#
+# Live Instagram work stays on the operator machine, or on a host where you
+# install requirements.txt and a CDP Chrome.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+python-dotenv==1.0.1
+pydantic==2.10.4
+pydantic-settings==2.7.0
+PyYAML==6.0.2
+python-multipart==0.0.20

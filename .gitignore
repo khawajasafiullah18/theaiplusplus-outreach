@@ -1,0 +1,28 @@
+# secrets
+.env
+.env.local
+*.key
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# node
+node_modules/
+dist/
+.vite/
+
+# runtime data
+data/*.db
+data/*.db-*
+data/artifacts/
+data/exports/
+data/cookies.json
+data/chrome-profile/
+logs/
+
+# os
+.DS_Store
+Thumbs.db

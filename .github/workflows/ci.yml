@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "20"
+  # Every self-check writes its own SQLite file; keep them off the repo.
+  DATABASE_PATH: data/ci.db
+
+jobs:
+  backend:
+    name: backend self-checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          # Playwright's Python package only; the browser binary is not needed
+          # because the CDP tests are skipped on CI (no Chrome).
+          pip install pytest
+
+      - name: Prepare runtime dirs
+        run: mkdir -p data/artifacts logs
+
+      - name: Phase 0 — db + guardrails core
+        run: python scripts/selfcheck_phase0.py
+
+      - name: Phase 1 — checklist, scoring, composition
+        run: python scripts/selfcheck_phase1.py
+
+      - name: Phase 3 — full orchestrator, simulated
+        run: python scripts/selfcheck_phase3.py
+
+      - name: Phase 4 — reply detection + status progression
+        run: python scripts/selfcheck_phase4.py
+
+      - name: Phase 5 — story/comment signals + priority bands
+        run: python scripts/selfcheck_phase5.py
+
+      - name: Phase 6 — cookie vault parsing
+        run: python scripts/selfcheck_phase6.py
+
+      - name: Greeting guard
+        run: python scripts/selfcheck_greeting.py
+
+      - name: Guardrails — cap validation + status regression
+        run: python scripts/selfcheck_guardrails.py
+
+      - name: Headless boot (deployment parity)
+        run: python scripts/selfcheck_headless.py
+
+  frontend:
+    name: frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install
+        run: npm ci --no-fund --no-audit
+
+      - name: Typecheck + build
+        run: npm run build
+
+      - name: Verify the build produced a shell
+        run: test -f dist/index.html

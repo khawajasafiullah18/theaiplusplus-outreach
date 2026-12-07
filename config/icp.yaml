@@ -1,0 +1,106 @@
+# ICP for automotive businesses that could become website clients.
+#
+# The product is website design/development plus an online booking flow — we are
+# NOT selling photos, videos or ads. Every DM must stay in that lane.
+product:
+  name: Website + Booking for Auto Shops
+  one_liner: >-
+    Custom websites with an online booking flow for detailing, wrap, repair and
+    performance shops — built so customers can book a slot without DMs.
+  offer: >-
+    A free homepage mockup for your shop, so you can see what a proper booking
+    page would look like before deciding anything.
+  proof: >-
+    Shops that move bookings off Instagram DMs stop losing enquiries to missed
+    messages and after-hours questions.
+  cta: Want me to send the mockup over?
+  tone: warm, direct, zero hype, no emojis, 3-4 sentences max, no hard sell
+  forbidden:
+    - guaranteed
+    - limited time
+    - click the link
+    - Dear
+    - AI-powered synergy
+    - SEO domination
+    - 10x your revenue
+    - free money
+
+# Segment ids must match _SEGMENT_RULES in apps/api/services/qualify.py.
+icps:
+  - segment: auto_detailing
+    label: Detailing, Coating & Wash
+    weight: 3
+    must_have:
+      - posts work on cars — detailing, ceramic coating, paint correction, valeting or wash
+      - appears to be an operating service business rather than a course or reseller
+    nice_to_have:
+      - lists a city or service area
+      - shows before/after work in captions
+      - takes bookings through DMs
+    disqualifiers:
+      - sells a detailing course or franchise package only
+      - national chain with a corporate marketing team
+      - product brand rather than a service shop
+
+  - segment: wrap_ppf_tint
+    label: Wraps, PPF & Window Tint
+    weight: 3
+    must_have:
+      - posts wrap, paint protection film, vinyl or tint installation work
+      - appears to be an operating installation shop
+    nice_to_have:
+      - mentions brands or films they install
+      - lists a city or service area
+      - quotes customers in comments or DMs
+    disqualifiers:
+      - sells vinyl film or tools as a product only
+      - training academy rather than a shop
+      - national chain with a corporate marketing team
+
+  - segment: body_shop_restoration
+    label: Body Shop & Restoration
+    weight: 2
+    must_have:
+      - posts collision repair, paint work, bodywork or full restorations
+      - appears to be an operating shop
+    nice_to_have:
+      - shows classic or project cars
+      - lists a city or service area
+      - mentions insurance or estimate work
+    disqualifiers:
+      - sells restoration courses only
+      - parts reseller rather than a shop
+      - corporate dealer group
+
+  - segment: performance_repair
+    label: Performance, Tuning & Repair
+    weight: 2
+    must_have:
+      - posts performance builds, tuning, exhaust, suspension or mechanical repair
+      - appears to be an operating garage
+    nice_to_have:
+      - shows dyno or build progress
+      - lists a city or service area
+      - mentions specific platforms or engines
+    disqualifiers:
+      - sells parts online only
+      - training/course business
+      - corporate dealer group
+
+search_hints:
+  hashtag_patterns:
+    - cardetailing
+    - carwrapping
+    - ppf
+    - ceramiccoating
+    - carmods
+    - carcustomization
+    - autoshop
+    - automotive
+    - "{city}detailing"
+    - "{city}wraps"
+    - "{city}autoshop"
+    - "{city}ceramiccoating"
+  min_followers: 1000
+  max_followers: 30000
+  location_hint: US metro unless the operator says otherwise

@@ -1,0 +1,39 @@
+[Unit]
+Description=Usama Instagram Outreach (dashboard + API)
+Documentation=https://github.com/usama/theaiplusplus-outreach
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Dedicated, unprivileged account: this unit cannot read other apps or /root.
+User=usamaapp
+Group=usamaapp
+WorkingDirectory=/var/www/usama-outreach
+EnvironmentFile=/var/www/usama-outreach/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/var/www/usama-outreach/.venv/bin/uvicorn apps.api.main:app \
+    --host 127.0.0.1 --port 8055 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+# Long-lived SSE streams must not be killed by the default stop timeout.
+TimeoutStopSec=20
+KillSignal=SIGINT
+
+# Sandboxing. The app only ever writes inside its own directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/usama-outreach
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# This host runs many other apps; cap ours so a runaway loop cannot starve them.
+MemoryMax=700M
+CPUQuota=150%
+
+[Install]
+WantedBy=multi-user.target

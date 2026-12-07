@@ -1,0 +1,202 @@
+# DM script library for the automotive website campaign.
+#
+# `segment` must match an icp.segment in icp.yaml and the ids in
+# apps/api/services/qualify.py. Use {name} for the first name (falls back to a
+# neutral greeting) and {city} for the run city.
+#
+# Keep them 3-4 sentences. These are conversation openers, not pitches — the
+# goal is a reply, not a sale. Several variants per segment because a run of
+# five leads in one segment must never send the same body twice.
+
+templates:
+  # --- auto_detailing -------------------------------------------------------
+  - segment: auto_detailing
+    name: "Detailing — spec opener"
+    weight: 3
+    body: >-
+      Hey {name} — came across your page and the detailing work looks proper.
+      Quick question: do you currently have a website for the shop, or are you
+      mostly taking bookings through Instagram DMs?
+      Asking because I build booking pages for detailing shops in {city}.
+
+  - segment: auto_detailing
+    name: "Detailing — booking forms"
+    weight: 1
+    body: >-
+      Hey {name}, quick one — how are customers booking you right now, DMs or a
+      form somewhere? I build simple websites with a booking flow for detailing
+      shops, mostly to stop enquiries getting lost in the inbox.
+      Happy to mock up what your homepage would look like, no cost.
+
+  - segment: auto_detailing
+    name: "Detailing — package clarity"
+    weight: 1
+    body: >-
+      Hi {name} — your coating and correction packages look strong. The thing I
+      notice on a lot of detailing pages is that customers can't tell the
+      packages apart without asking in a DM.
+      I design pages that lay the packages out clearly and let people book a
+      slot. Want me to send an example built around your services?
+
+  - segment: auto_detailing
+    name: "Detailing — after hours"
+    weight: 1
+    body: >-
+      Hey {name} — do you get many after-hours enquiries that go quiet because
+      you're still finishing a car?
+      I set up websites with online booking for detailing shops so people can
+      reserve a slot without waiting on a reply. I can put a free mockup
+      together for your shop this week if it's useful.
+
+  - segment: auto_detailing
+    name: "Detailing — credibility"
+    weight: 1
+    body: >-
+      Hi {name}, honest observation from looking at your page: the work sells
+      itself, but there's no site for new customers to check before they DM.
+      I build that for detailing shops in {city} — services, prices, and a
+      booking form in one place. Want me to send a mockup?
+
+  # --- wrap_ppf_tint -------------------------------------------------------
+  - segment: wrap_ppf_tint
+    name: "Wrap — spec opener"
+    weight: 3
+    body: >-
+      Hey {name} — came across your installs and the wrap work is clean.
+      Quick question: do you currently have a website for the shop, or are you
+      mostly getting bookings through Instagram?
+      I build booking sites for wrap and PPF shops in {city}.
+
+  - segment: wrap_ppf_tint
+    name: "Wrap — quote volume"
+    weight: 1
+    body: >-
+      Hi {name} — how much of your day goes into answering the same quote
+      questions in DMs? I build sites for wrap shops with a quote request form
+      and a film/package list, so the basics get answered before you reply.
+      Happy to mock one up for your shop at no cost.
+
+  - segment: wrap_ppf_tint
+    name: "Wrap — film explainer"
+    weight: 1
+    body: >-
+      Hey {name}, your PPF work looks tidy. Most wrap pages I see never explain
+      which films they install or what coverage options cost, so customers DM to
+      ask.
+      I can build a page that covers that and takes bookings. Want me to send a
+      free mockup built around your services?
+
+  - segment: wrap_ppf_tint
+    name: "Wrap — trust before DM"
+    weight: 1
+    body: >-
+      Hi {name} — for a wrap or tint job people usually want to see the shop's
+      work, coverage options and pricing before they commit to messaging.
+      That's what I build for installers in {city}: one page with the work,
+      the films, and a booking form. Want a mockup to look at?
+
+  - segment: wrap_ppf_tint
+    name: "Wrap — tint searches"
+    weight: 1
+    body: >-
+      Hey {name}, quick question — do you get any customers from Google, or is
+      everything arriving through Instagram?
+      I put tint and wrap shops on a simple site that shows up when people
+      search locally and lets them book. I can mock up your page free so you can
+      see whether it's worth it.
+
+  # --- body_shop_restoration -----------------------------------------------
+  - segment: body_shop_restoration
+    name: "Body — spec opener"
+    weight: 3
+    body: >-
+      Hey {name} — came across your page and the bodywork looks solid.
+      Quick question: do you currently have a website for the shop, or are you
+      mainly getting work through Instagram?
+      I build sites for body shops and restoration garages in {city}.
+
+  - segment: body_shop_restoration
+    name: "Body — estimate form"
+    weight: 1
+    body: >-
+      Hi {name} — how are you taking estimates right now, phone and DMs? I build
+      sites for body shops with a photo estimate request form, so customers send
+      the damage shots before anyone drives over.
+      Happy to mock one up for your shop, no charge.
+
+  - segment: body_shop_restoration
+    name: "Body — restoration proof"
+    weight: 1
+    body: >-
+      Hey {name}, the restoration work on your page deserves more than a feed to
+      live on. Restorations are the easiest thing to sell with a proper project
+      page that shows before, during and after.
+      I build that for garages in {city} and add a booking form. Want a free
+      mockup?
+
+  - segment: body_shop_restoration
+    name: "Body — insurance questions"
+    weight: 1
+    body: >-
+      Hi {name} — a lot of body shops lose people at the first question: do you
+      work with insurance, and how long is the wait. I build pages that answer
+      that up front and take estimate requests online.
+      Can I put a free mockup together for your shop?
+
+  - segment: body_shop_restoration
+    name: "Body — project enquiries"
+    weight: 1
+    body: >-
+      Hey {name}, quick question — do you take full restoration projects, or is
+      it mostly insurance repair? If it's projects, a site with your past builds
+      and an enquiry form brings in much better leads than DMs.
+      I can mock one up for your shop free so you can judge it.
+
+  # --- performance_repair --------------------------------------------------
+  - segment: performance_repair
+    name: "Performance — spec opener"
+    weight: 3
+    body: >-
+      Hey {name} — came across your page and the builds look serious.
+      Quick question: do you currently have a website for the garage, or is
+      everything coming through Instagram?
+      I build sites with booking and build galleries for performance shops in
+      {city}.
+
+  - segment: performance_repair
+    name: "Performance — build log"
+    weight: 1
+    body: >-
+      Hi {name} — your build posts are the best advert a performance shop can
+      have, but they scroll away in a day. A site keeps every build in one place
+      and gives people a way to book a slot.
+      I build that for garages in {city}. Want me to send a mockup built around
+      your cars?
+
+  - segment: performance_repair
+    name: "Performance — dyno bookings"
+    weight: 1
+    body: >-
+      Hey {name}, quick one — do customers book dyno or tuning slots by DM? I
+      build booking pages for performance shops so slots fill without the
+      back-and-forth.
+      Happy to mock up a free page for your garage so you can see the layout.
+
+  - segment: performance_repair
+    name: "Performance — search visibility"
+    weight: 1
+    body: >-
+      Hi {name} — if someone searches for a performance garage in {city}, do you
+      show up anywhere? Instagram doesn't rank for that, a site does.
+      I build simple sites for shops like yours with a service list and a
+      booking form. Want a free mockup before deciding anything?
+
+  - segment: performance_repair
+    name: "Performance — service menu"
+    weight: 1
+    body: >-
+      Hey {name}, one thing I notice on strong performance pages: the work is
+      obvious but the services and booking process aren't. Customers DM to ask
+      what you actually offer.
+      I build a page that lays that out and takes bookings. Can I send you a
+      mockup for your garage at no cost?
