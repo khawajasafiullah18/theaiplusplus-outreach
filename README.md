@@ -204,6 +204,37 @@ Every step is written to `run_steps` with optional screenshots and DOM snapshots
 - **Settings** — guardrails, kill switch, model, session check, selector reset, ICP editor
 - **Headless runner** — `scripts/run_agent.py`
 
+### Signing in
+
+The dashboard is password-protected, and the gate is in the app rather than in
+nginx. Set the account in `.env`:
+
+```bash
+python -m apps.api.auth hash 'your-password'   # prints AUTH_PASSWORD_HASH=...
+```
+
+```dotenv
+AUTH_USERNAME=usama
+AUTH_PASSWORD_HASH=pbkdf2_sha256$240000$<salt>$<hash>
+AUTH_SESSION_HOURS=168      # how long a login lasts (7 days)
+```
+
+Unset it and every login is refused — the app logs a warning at boot rather than
+running open. What the gate covers:
+
+| Path | Access |
+| --- | --- |
+| `/api/health` | public, so CI and uptime monitors keep working |
+| `/api/auth/login` | public, rate-limited (nginx **and** in-app lockout) |
+| everything else under `/api/` | session required |
+| `/artifacts/…` | session required — these screenshots show real DM threads |
+| the SPA shell + `/assets/` | public, so the login screen can render |
+
+Sessions are random tokens in an `HttpOnly`, `SameSite=Strict` cookie; the server
+stores only their SHA-256, so a copy of `outreach.db` cannot be replayed as a
+login. Signing out deletes the row, which revokes the session immediately.
+Five wrong passwords from one IP lock that IP out for 15 minutes.
+
 ---
 
 ## Safety model
