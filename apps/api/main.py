@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
+from .auth import SessionMiddleware, auth_configured, purge_expired
 from .db import init_db, log_event
 from .routes import router
 from .services import templates as tpl_svc
@@ -37,11 +38,20 @@ async def lifespan(app: FastAPI):
         log_event("system", "Retired templates from old segments",
                   ", ".join(sync["retired"][:20]), level="warn")
     log_event("system", "api started")
+    purge_expired()
+    if not auth_configured():
+        log.warning("AUTH_PASSWORD_HASH is not set — the dashboard will refuse "
+                    "every login. Set it in .env (see apps/api/auth.py).")
     yield
     log.info("api shutting down")
 
 
 app = FastAPI(title="Instagram Outreach Agent", version="1.0.0", lifespan=lifespan)
+
+# Order matters: the session gate must wrap the API and the /artifacts mount,
+# so it is added before those are registered. CORS is added after it so that
+# preflight responses still carry the CORS headers.
+app.add_middleware(SessionMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

@@ -71,25 +71,45 @@ systemctl daemon-reload
 systemctl enable chrome-cdp
 systemctl restart chrome-cdp
 
-# --- 5. password gate -------------------------------------------------------
-# The app has no authentication of its own, so nginx enforces HTTP Basic auth.
-# This file MUST exist before nginx reloads: a missing auth_basic_user_file is a
-# hard config error, and nginx refusing to start would take down every other
-# vhost on this host.
-HTPASSWD="/etc/nginx/usama.htpasswd"
-if [[ ! -s "$HTPASSWD" ]]; then
-  say "creating $HTPASSWD with a fresh random password"
+# --- 5. dashboard login -----------------------------------------------------
+# Authentication lives in the app (session cookie + themed login screen), so the
+# only host-level job is making sure a password exists in .env. On a fresh host
+# a random one is generated and printed once; on an existing host the current
+# hash is left untouched so redeploys never log the operator out.
+ENV_FILE="$APP_DIR/.env"
+if [[ -f "$ENV_FILE" ]] && grep -qE '^AUTH_PASSWORD_HASH=.+' "$ENV_FILE"; then
+  say "dashboard password already configured — leaving it alone"
+else
   GENERATED_PW="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
-  ( umask 077
-    printf 'usama:%s\n' "$(openssl passwd -apr1 "$GENERATED_PW")" > "$HTPASSWD" )
-  chown root:www-data "$HTPASSWD"
-  chmod 0640 "$HTPASSWD"
-  say "---------------------------------------------"
-  say "  dashboard user:     usama"
-  say "  dashboard password: $GENERATED_PW"
-  say "  (shown once — rotate with:"
-  say "   printf 'usama:%s\\n' \"\$(openssl passwd -apr1 'newpass')\" > $HTPASSWD)"
-  say "---------------------------------------------"
+  # Hashed with the system python so this works on a fresh host before any
+  # virtualenv exists. Format and iteration count must stay in sync with
+  # apps/api/auth.py (PBKDF2_ITERATIONS).
+  HASH="$(python3 - "$GENERATED_PW" <<'PY'
+import hashlib, secrets, sys
+pw = sys.argv[1]
+salt = secrets.token_hex(16)
+dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), bytes.fromhex(salt), 240_000)
+print(f"pbkdf2_sha256$240000${salt}${dk.hex()}")
+PY
+)"
+  if [[ -z "$HASH" ]]; then
+    say "WARNING: could not hash a password. Create .env by hand, then run:"
+    say "         .venv/bin/python -m apps.api.auth hash 'your-password'"
+    say "         and put the result in AUTH_PASSWORD_HASH="
+  else
+    install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"
+    touch "$ENV_FILE"
+    sed -i '/^AUTH_USERNAME=/d;/^AUTH_PASSWORD_HASH=/d' "$ENV_FILE"
+    printf 'AUTH_USERNAME=%s\nAUTH_PASSWORD_HASH=%s\n' "$APP_USER" "$HASH" >> "$ENV_FILE"
+    chown "$APP_USER:$APP_USER" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+    say "---------------------------------------------"
+    say "  dashboard user:     $APP_USER"
+    say "  dashboard password: $GENERATED_PW"
+    say "  (shown once — rotate with:"
+    say "   cd $APP_DIR && .venv/bin/python -m apps.api.auth hash 'newpass')"
+    say "---------------------------------------------"
+  fi
 fi
 
 # --- 6. nginx vhost + TLS ---------------------------------------------------

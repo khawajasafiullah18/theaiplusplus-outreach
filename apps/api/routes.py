@@ -6,11 +6,11 @@ import io
 import json
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import llm
+from . import auth, llm
 from .browser import launcher
 from .browser import selectors as sel
 from .browser.session import BrowserSession, BrowserUnavailable
@@ -58,6 +58,90 @@ class StatusIn(BaseModel):
 
 class IcpIn(BaseModel):
     data: dict[str, Any]
+
+
+# --- auth --------------------------------------------------------------------
+class LoginBody(BaseModel):
+    username: str = Field(default="", max_length=120)
+    password: str = Field(default="", max_length=400)
+
+
+@router.post("/auth/login")
+async def login(body: LoginBody, request: Request) -> JSONResponse:
+    """Exchange the operator's credentials for a session cookie."""
+    ip = auth.client_ip(request.scope)
+    remaining = auth.locked_out(ip)
+    if remaining:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many attempts. Try again in {remaining // 60 + 1} minutes.",
+            headers={"Retry-After": str(remaining)},
+        )
+
+    if not auth.auth_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="No password configured on the server (set AUTH_PASSWORD_HASH).",
+        )
+
+    if not auth.check_credentials(body.username, body.password):
+        auth.note_failure(ip)
+        left = auth.attempts_left(ip)
+        log_event("auth", "login failed", f"{body.username or '(blank)'} from {ip}",
+                  level="warn")
+        raise HTTPException(
+            status_code=401,
+            detail="Wrong username or password."
+                   + (f" {left} attempt(s) left." if left else ""),
+        )
+
+    auth.clear_failures(ip)
+    user_agent = request.headers.get("user-agent", "")
+    token, expires = auth.create_session(ip=ip, user_agent=user_agent)
+    log_event("auth", "login ok", f"{auth.username()} from {ip}")
+
+    response = JSONResponse({
+        "ok": True,
+        "user": auth.username(),
+        "expires_at": expires,
+    })
+    response.set_cookie(
+        auth.COOKIE_NAME,
+        token,
+        max_age=auth.session_hours() * 3600,
+        httponly=True,
+        samesite="strict",
+        secure=auth.is_https(request.scope),
+        path="/",
+    )
+    return response
+
+
+@router.post("/auth/logout")
+async def logout(request: Request) -> JSONResponse:
+    token = request.cookies.get(auth.COOKIE_NAME, "")
+    if token:
+        auth.revoke(token)
+    log_event("auth", "logout", auth.username())
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(auth.COOKIE_NAME, path="/", samesite="strict")
+    return response
+
+
+@router.get("/auth/me")
+async def me(request: Request) -> dict[str, Any]:
+    """Always 200: the SPA uses this to decide between login and dashboard."""
+    token = request.cookies.get(auth.COOKIE_NAME, "")
+    session = auth.session_for(token)
+    if not session:
+        return {"authenticated": False, "user": None, "expires_at": None,
+                "configured": auth.auth_configured()}
+    return {
+        "authenticated": True,
+        "user": session["username"],
+        "expires_at": session["expires_at"],
+        "configured": True,
+    }
 
 
 # --- system ------------------------------------------------------------------

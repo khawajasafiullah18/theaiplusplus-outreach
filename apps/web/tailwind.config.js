@@ -94,6 +94,15 @@ export default {
           "0%": { transform: "translateY(100%)", opacity: 0 },
           "100%": { transform: "translateY(0)", opacity: 1 },
         },
+        /* Wrong password on the login card: a short, readable nudge. */
+        shake: {
+          "0%,100%": { transform: "translateX(0)" },
+          "15%": { transform: "translateX(-6px)" },
+          "30%": { transform: "translateX(5px)" },
+          "45%": { transform: "translateX(-4px)" },
+          "60%": { transform: "translateX(3px)" },
+          "75%": { transform: "translateX(-2px)" },
+        },
         gridDrift: {
           "0%": { backgroundPosition: "0 0, 0 0" },
           "100%": { backgroundPosition: "44px 44px, 44px 44px" },
@@ -118,6 +127,7 @@ export default {
         ping: "ping 2s cubic-bezier(0,0,0.2,1) infinite",
         travel: "travel 2.6s ease-in-out infinite",
         ticker: "ticker 0.35s ease-out both",
+        shake: "shake 0.42s cubic-bezier(0.36,0.07,0.19,0.97) both",
         gridDrift: "gridDrift 18s linear infinite",
       },
     },

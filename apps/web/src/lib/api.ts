@@ -207,11 +207,20 @@ export type CookieVerify = {
 
 const BASE = "";
 
+/** Broadcast when the server rejects the session, so the UI can show login. */
+export const UNAUTHORIZED_EVENT = "outreach:unauthorized";
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
     ...init,
   });
+  if (res.status === 401) {
+    // The session expired or was revoked on the server. Tell the auth layer so
+    // the dashboard is replaced by the login screen instead of a wall of errors.
+    window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+  }
   if (!res.ok) {
     let detail = res.statusText;
     try {

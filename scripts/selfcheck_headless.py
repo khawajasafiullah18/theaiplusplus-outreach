@@ -17,6 +17,12 @@ sys.path.insert(0, str(ROOT))
 
 os.environ.setdefault("DATABASE_PATH", str(ROOT / "data" / "selfcheck_headless.db"))
 
+# The dashboard login is exercised below with a throwaway account so the check
+# never depends on, or leaks, the real operator password.
+os.environ["AUTH_USERNAME"] = "selfcheck"
+os.environ["AUTH_PASSWORD"] = "selfcheck-pw"
+os.environ["AUTH_PASSWORD_HASH"] = ""
+
 # Simulate a host where playwright is simply not installed.
 sys.modules["playwright"] = None  # type: ignore[assignment]
 sys.modules["playwright.async_api"] = None  # type: ignore[assignment]
@@ -45,6 +51,29 @@ def main() -> None:
         assert body["browser"]["connected"] is False, body["browser"]
         print(f"[OK] API boots without playwright, health reports "
               f"browser.connected={body['browser']['connected']}")
+
+        # Health stays public so CI and uptime monitors keep working...
+        assert client.get("/api/auth/me").status_code == 200
+
+        # ...but private routes must refuse an anonymous caller.
+        anon = client.get("/api/settings")
+        assert anon.status_code == 401, anon.status_code
+        print("[OK] anonymous /api/settings rejected (401)")
+
+        # Wrong password is rejected; the right one yields a session cookie.
+        bad = client.post("/api/auth/login",
+                          json={"username": "selfcheck", "password": "nope"})
+        assert bad.status_code == 401, bad.text[:200]
+        good = client.post("/api/auth/login",
+                           json={"username": "selfcheck", "password": "selfcheck-pw"})
+        assert good.status_code == 200, good.text[:300]
+        assert good.json()["ok"] is True, good.json()
+        assert good.json()["user"] == "selfcheck", good.json()
+        print("[OK] login gate accepts the right password and rejects a wrong one")
+
+        r = client.get("/api/settings")
+        assert r.status_code == 200, r.text[:300]
+        print("[OK] authenticated /api/settings allowed")
 
         # The UI must still be served (or clearly report that it is not built).
         r = client.get("/")

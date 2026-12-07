@@ -17,12 +17,24 @@ sys.path.insert(0, str(ROOT))
 
 os.environ.setdefault("DATABASE_PATH", str(ROOT / "data" / "selfcheck_guardrails.db"))
 
+# Throwaway login for the checks below; never the real operator password.
+os.environ["AUTH_USERNAME"] = "selfcheck"
+os.environ["AUTH_PASSWORD"] = "selfcheck-pw"
+os.environ["AUTH_PASSWORD_HASH"] = ""
+
 from fastapi.testclient import TestClient  # noqa: E402
 
 from apps.api import config as cfg_mod  # noqa: E402
 from apps.api.db import init_db, set_setting  # noqa: E402
 from apps.api.main import app  # noqa: E402
 from apps.api.services import leads as lead_svc  # noqa: E402
+
+
+def _login(client: TestClient) -> None:
+    """Every guarded route needs a session now that the dashboard has a login."""
+    r = client.post("/api/auth/login",
+                    json={"username": "selfcheck", "password": "selfcheck-pw"})
+    assert r.status_code == 200, r.text[:300]
 
 
 def check_cap() -> None:
@@ -35,6 +47,7 @@ def check_cap() -> None:
     cfg_mod.settings.cdp_url = "http://127.0.0.1:9"
 
     with TestClient(app) as client:
+        _login(client)
         # No dry_run field: the effective mode must come from the stored config
         # (live) and therefore hit the quota check.
         r = client.post("/api/runs", json={"city": "Austin, Texas", "targets": 3})
@@ -80,6 +93,7 @@ def check_status_guard() -> None:
 
     # The HTTP surface returns 409 instead of silently writing.
     with TestClient(app) as client:
+        _login(client)
         r = client.patch(f"/api/leads/{lead_id}", json={"status": "skipped"})
         assert r.status_code == 409, (r.status_code, r.text[:300])
         print("[OK] PATCH /leads/{id} returns 409 on a regression")

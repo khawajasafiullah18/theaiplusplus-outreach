@@ -8,12 +8,14 @@ import {
   useLocation,
 } from "react-router-dom";
 import { api, fmt, type Health } from "./lib/api";
+import { AuthProvider, useAuth } from "./lib/auth";
 import Overview from "./pages/Overview";
 import Launch from "./pages/Launch";
 import RunLive from "./pages/RunLive";
 import Leads from "./pages/Leads";
 import Templates from "./pages/Templates";
 import Settings from "./pages/Settings";
+import Login from "./pages/Login";
 import { Badge, cn, Dot, Icons, ProgressRing, Spinner } from "./ui";
 
 const HealthCtx = createContext<Health | null>(null);
@@ -36,6 +38,40 @@ const TITLES: Record<string, string> = {
 };
 
 export default function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
+  );
+}
+
+/** Blocks the dashboard until the server confirms a session. */
+function Shell() {
+  const { status } = useAuth();
+
+  if (status === "loading") return <AuthSplash />;
+  if (status === "anonymous") return <Login />;
+  return <Dashboard />;
+}
+
+/** Shown for the ~1 frame between page load and the first auth check. */
+function AuthSplash() {
+  return (
+    <div className="relative flex min-h-screen items-center justify-center bg-ink-900">
+      <div className="pointer-events-none absolute inset-0 grid-bg opacity-60" />
+      <div className="relative flex flex-col items-center gap-3">
+        <span className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-gradient-to-br from-accent to-[#8A5CFF] text-white shadow-glow">
+          <Icons.target className="h-5 w-5" />
+        </span>
+        <div className="flex items-center gap-2 text-[12px] text-muted-dim">
+          <Spinner className="h-3.5 w-3.5" /> Checking session…
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Dashboard() {
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const location = useLocation();
@@ -124,11 +160,14 @@ export default function App() {
                 </div>
               )}
 
-              <Link to="/launch" className="btn-primary">
-                <Icons.play className="h-3.5 w-3.5" /> New run
-              </Link>
+            <Link to="/launch" className="btn-primary">
+              <Icons.play className="h-3.5 w-3.5" /> New run
+            </Link>
               <div className="md:hidden">
                 <ConnectButton compact />
+              </div>
+              <div className="md:hidden">
+                <SignOut compact />
               </div>
             </div>
           </header>
@@ -297,8 +336,42 @@ function Sidebar({ health }: { health: Health | null }) {
             <Dot tone={health?.guardrails.kill_switch ? "bad" : health ? "ok" : "muted"} />
           </span>
         </Link>
+        <SignOut />
       </div>
     </aside>
+  );
+}
+
+/** Ends the server session and returns to the login screen. */
+function SignOut({ compact = false }: { compact?: boolean }) {
+  const { logout, user } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <button
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await logout();
+        } finally {
+          setBusy(false);
+        }
+      }}
+      disabled={busy}
+      title={user ? `Signed in as ${user}` : "Sign out"}
+      className={cn(
+        "flex w-full items-center gap-2 rounded-xl border hairline bg-ink-800/70 px-3 py-2.5 text-[12px] text-muted transition hover:border-bad/40 hover:text-bad disabled:opacity-50",
+        compact && "!justify-center",
+      )}
+    >
+      {busy ? <Spinner className="h-[15px] w-[15px]" /> : <Icons.logout className="h-[15px] w-[15px] text-muted-dim" />}
+      {!compact && (
+        <>
+          Sign out
+          <span className="ml-auto truncate text-[11px] text-muted-dim">{user}</span>
+        </>
+      )}
+    </button>
   );
 }
 

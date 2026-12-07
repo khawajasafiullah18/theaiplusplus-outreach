@@ -46,6 +46,7 @@ jobs:
         run: |
           python scripts/selfcheck_phase0.py
           python scripts/selfcheck_phase1.py
+          python scripts/selfcheck_auth.py
           python scripts/selfcheck_phase4.py
           python scripts/selfcheck_phase5.py
           python scripts/selfcheck_guardrails.py

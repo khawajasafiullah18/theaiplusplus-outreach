@@ -43,6 +43,9 @@ jobs:
       - name: Phase 0 — db + guardrails core
         run: python scripts/selfcheck_phase0.py
 
+      - name: Auth — login gate, lockout, session revocation
+        run: python scripts/selfcheck_auth.py
+
       - name: Phase 1 — checklist, scoring, composition
         run: python scripts/selfcheck_phase1.py
 
