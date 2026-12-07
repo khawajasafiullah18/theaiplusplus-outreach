@@ -226,13 +226,13 @@ export default function Overview() {
             <ul className="divide-y divide-ink-600/50">
               <SafetyRow
                 label="Kill switch"
-                value={health?.guardrails.kill_switch ? "ENGAGED" : "released"}
-                tone={health?.guardrails.kill_switch ? "bad" : "ok"}
+                value={!health ? "—" : health.guardrails.kill_switch ? "ENGAGED" : "released"}
+                tone={!health ? "muted" : health.guardrails.kill_switch ? "bad" : "ok"}
               />
               <SafetyRow
                 label="Send mode"
-                value={health?.guardrails.dry_run ? "dry run" : "live sends"}
-                tone={health?.guardrails.dry_run ? "warn" : "accent"}
+                value={!health ? "—" : health.guardrails.dry_run ? "dry run" : "live sends"}
+                tone={!health ? "muted" : health.guardrails.dry_run ? "warn" : "accent"}
               />
               <SafetyRow
                 label="Run policy"
